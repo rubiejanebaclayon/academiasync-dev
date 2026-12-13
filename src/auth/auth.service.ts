@@ -5,7 +5,7 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -45,7 +45,7 @@ export class AuthService {
     const secret = process.env.JWT_ACCESS_SECRET || FALLBACK_SECRET;
     const accessToken = await this.jwt.signAsync(
       { sub: user.id, email: user.email, role: user.role },
-      { secret, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '8h' },
+      { secret, expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '8h') as JwtSignOptions['expiresIn'] },
     );
     const refreshToken = randomBytes(48).toString('hex');
     const days = Number(process.env.REFRESH_TOKEN_DAYS || 7);
@@ -243,7 +243,7 @@ export class AuthService {
       });
       const accessToken = await this.jwt.signAsync(
         { sub: record.user.id, email: record.user.email, role: record.user.role },
-        { secret, expiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '8h' },
+        { secret, expiresIn: (process.env.JWT_ACCESS_EXPIRES_IN || '8h') as JwtSignOptions['expiresIn'] },
       );
       const refreshToken = randomBytes(48).toString('hex');
       await tx.refreshToken.create({
