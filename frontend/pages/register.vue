@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
 definePageMeta({
@@ -9,13 +9,86 @@ definePageMeta({
 const auth = useAuthStore()
 const config = useRuntimeConfig()
 const router = useRouter()
+const collegeOptions = [
+  {
+    code: 'CAA',
+    name: 'College of Agriculture and Agri-Industries',
+    programs: [
+      'BSA - Agronomy',
+      'BSA - Animal Science',
+      'BSA - Crop Protection',
+      'BSA - Horticulture',
+      'BSA - Soil Science',
+      'BSAB',
+    ],
+  },
+  {
+    code: 'CCIS',
+    name: 'College of Computing and Information Sciences',
+    programs: ['BSCS', 'BSIS', 'BSIT', 'MSIT'],
+  },
+  {
+    code: 'CEd',
+    name: 'College of Education',
+    programs: [
+      'BEEd',
+      'BSEd - English',
+      'BSEd - Filipino',
+      'BSEd - Mathematics',
+      'BSEd - Science',
+      'MAEd',
+      'MS Science Education',
+      'MS Mathematics Education',
+      'PhD Educational Administration',
+      'PhD Mathematics',
+      'PhD Science Education',
+    ],
+  },
+  {
+    code: 'CEGS',
+    name: 'College of Engineering and Geo-Sciences',
+    programs: ['BSABE', 'BSCE', 'BSECE', 'BSGE', 'BSGeol', 'BSEM'],
+  },
+  {
+    code: 'COFES',
+    name: 'College of Forestry and Environmental Science',
+    programs: ['BSAF', 'BSES', 'BSF'],
+  },
+  {
+    code: 'CHaSS',
+    name: 'College of Humanities and Social Sciences',
+    programs: ['AB Comm', 'AB Socio', 'BS Psych', 'BSSW'],
+  },
+  {
+    code: 'CMNS',
+    name: 'College of Mathematics and Natural Sciences',
+    programs: ['BSAM', 'BS Bio', 'BS Chem', 'BS Physics'],
+  },
+  {
+    code: 'CSU-SOM',
+    name: 'School of Medicine',
+    programs: ['MD'],
+  },
+]
+
+const selectedCollege = computed(
+  () => collegeOptions.find((college) => college.code === form.department)
+)
+
+const availablePrograms = computed(
+  () => selectedCollege.value?.programs || []
+)
+
+function onCollegeChange() {
+  form.program_or_title = ''
+}
 
 const form = reactive({
   first_name: '',
   last_name: '',
   email: '',
   institutional_id: '',
-  department: 'CCIS',
+  department: '',
   program_or_title: '',
   password: '',
   confirm_password: '',
@@ -47,7 +120,7 @@ const { errors, validateField, validateAll } = useFormValidation(form, {
     required('Student ID'),
     (v) =>
       !STUDENT_ID_REGEX.test(String(v || '').trim())
-        ? 'Use 4–30 letters, numbers, or hyphens (e.g. 2026-01234).'
+        ? 'Use 4â€“30 letters, numbers, or hyphens (e.g. 2026-01234).'
         : null,
   ],
   password: [required('Password'), passwordRule],
@@ -92,6 +165,11 @@ async function onProofSelected(e: Event) {
 
 async function onSubmit() {
   serverErrors.value = []
+
+  if (!form.department || !form.program_or_title) {
+    serverErrors.value = ['Please select your College / Department and Program.']
+    return
+  }
   if (!validateAll()) return
   try {
     await auth.register({
@@ -173,18 +251,30 @@ async function onSubmit() {
           required
           @blur="validateField('institutional_id')"
         />
-        <FormField
-          v-model="form.program_or_title"
-          name="program_or_title"
-          label="Program"
-          placeholder="e.g. BSIT"
-        />
+        <div class="form-group">
+          <label for="department" class="form-label">College / Department<span class="req" aria-hidden="true">*</span></label>
+          <select id="department" v-model="form.department" name="department" class="form-input" required @change="onCollegeChange">
+            <option value="" disabled>Select your college</option>
+            <option v-for="college in collegeOptions" :key="college.code" :value="college.code">
+              {{ college.name }} ({{ college.code }})
+            </option>
+          </select>
+        </div>
+      <div class="form-group">
+        <label for="program_or_title" class="form-label">Program<span class="req" aria-hidden="true">*</span></label>
+        <select id="program_or_title" v-model="form.program_or_title" name="program_or_title" class="form-input" required :disabled="!availablePrograms.length">
+          <option value="" disabled>Select your program</option>
+          <option v-for="program in availablePrograms" :key="program" :value="program">
+            {{ program }}
+          </option>
+        </select>
+      </div>
       </div>
 
       <div class="proof-box mb-4">
         <label for="proof-upload" class="form-label">School ID or Certificate of Registration (Optional, Recommended)</label>
         <p class="text-xs text-muted mb-2">
-          Upload a scan or photo of your School ID or COR (PDF, PNG, JPG, WEBP · max 10 MB) to speed up verification.
+          Upload a scan or photo of your School ID or COR (PDF, PNG, JPG, WEBP Â· max 10 MB) to speed up verification.
         </p>
         <div class="flex items-center gap-2 flex-wrap">
           <label class="btn btn-outline btn-sm" :style="{ cursor: uploadingProof ? 'wait' : 'pointer' }">
@@ -258,3 +348,5 @@ async function onSubmit() {
   min-height: 28px;
 }
 </style>
+
+
