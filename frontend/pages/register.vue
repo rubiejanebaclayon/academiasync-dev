@@ -1,4 +1,5 @@
-﻿<script setup lang="ts">
+﻿
+<script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
 definePageMeta({
@@ -9,6 +10,7 @@ definePageMeta({
 const auth = useAuthStore()
 const config = useRuntimeConfig()
 const router = useRouter()
+
 const collegeOptions = [
   {
     code: 'CAA',
@@ -71,6 +73,17 @@ const collegeOptions = [
   },
 ]
 
+const form = reactive({
+  first_name: '',
+  last_name: '',
+  email: '',
+  institutional_id: '',
+  department: '',
+  program_or_title: '',
+  password: '',
+  confirm_password: '',
+})
+
 const selectedCollege = computed(
   () => collegeOptions.find((college) => college.code === form.department)
 )
@@ -83,19 +96,15 @@ function onCollegeChange() {
   form.program_or_title = ''
 }
 
-const form = reactive({
-  first_name: '',
-  last_name: '',
-  email: '',
-  institutional_id: '',
-  department: '',
-  program_or_title: '',
-  password: '',
-  confirm_password: '',
-})
-
 const allowedDomains = ref<string[]>([])
-const proofFileMeta = ref<{ file_name: string; file_url: string; file_type: string; size?: number } | null>(null)
+
+const proofFileMeta = ref<{
+  file_name: string
+  file_url: string
+  file_type: string
+  size?: number
+} | null>(null)
+
 const uploadingProof = ref(false)
 const proofError = ref('')
 
@@ -109,10 +118,13 @@ const { errors, validateField, validateAll } = useFormValidation(form, {
     emailRule,
     (v) => {
       if (!allowedDomains.value.length) return null
+
       const domain = String(v || '').trim().toLowerCase().split('@')[1] || ''
+
       if (!allowedDomains.value.includes(domain)) {
         return `Must use an institutional email (${allowedDomains.value.map((d) => '@' + d).join(', ')}).`
       }
+
       return null
     },
   ],
@@ -120,7 +132,7 @@ const { errors, validateField, validateAll } = useFormValidation(form, {
     required('Student ID'),
     (v) =>
       !STUDENT_ID_REGEX.test(String(v || '').trim())
-        ? 'Use 4â€“30 letters, numbers, or hyphens (e.g. 2026-01234).'
+        ? 'Use 4–30 letters, numbers, or hyphens (e.g. 2026-01234).'
         : null,
   ],
   password: [required('Password'), passwordRule],
@@ -137,6 +149,7 @@ onMounted(async () => {
     const policy = await $fetch<{ allowed_email_domains: string[] }>(
       `${config.public.apiBase}/auth/registration-policy`
     )
+
     allowedDomains.value = policy.allowed_email_domains || []
   } catch {
     allowedDomains.value = []
@@ -146,14 +159,20 @@ onMounted(async () => {
 async function onProofSelected(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
+
   input.value = ''
+
   if (!file) return
+
   proofError.value = ''
+
   if (file.size > 10 * 1024 * 1024) {
     proofError.value = 'Proof file must be 10 MB or smaller.'
     return
   }
+
   uploadingProof.value = true
+
   try {
     proofFileMeta.value = await auth.uploadVerificationProof(file)
   } catch (err) {
@@ -167,10 +186,14 @@ async function onSubmit() {
   serverErrors.value = []
 
   if (!form.department || !form.program_or_title) {
-    serverErrors.value = ['Please select your College / Department and Program.']
+    serverErrors.value = [
+      'Please select your College / Department and Program.',
+    ]
     return
   }
+
   if (!validateAll()) return
+
   try {
     await auth.register({
       first_name: form.first_name.trim(),
@@ -183,6 +206,7 @@ async function onSubmit() {
       verification_proof_url: proofFileMeta.value?.file_url,
       verification_proof_name: proofFileMeta.value?.file_name,
     })
+
     await router.push('/pending-verification')
   } catch (err) {
     serverErrors.value = extractApiError(err)
@@ -192,12 +216,24 @@ async function onSubmit() {
 
 <template>
   <div>
-    <div style="width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#6d28d9 0%,#4f46e5 55%,#06b6d4 100%);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;box-shadow:0 8px 20px rgba(79,70,229,.28)" aria-hidden="true">
-      <img src="/logo.svg" alt="" width="28" height="28" style="border-radius:8px" />
+    <div
+      style="width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#6d28d9 0%,#4f46e5 55%,#06b6d4 100%);display:flex;align-items:center;justify-content:center;margin-bottom:1rem;box-shadow:0 8px 20px rgba(79,70,229,.28)"
+      aria-hidden="true"
+    >
+      <img
+        src="/logo.svg"
+        alt=""
+        width="28"
+        height="28"
+        style="border-radius:8px"
+      />
     </div>
+
     <h2>Create student account</h2>
+
     <p class="text-sm text-muted mt-1 mb-4">
-      Public sign-up creates a <strong>STUDENT</strong> account. Accounts require administrator verification of your Student ID before course access is unlocked.
+      Public sign-up creates a <strong>STUDENT</strong> account. Accounts require
+      administrator verification of your Student ID before course access is unlocked.
     </p>
 
     <AlertBanner
@@ -205,7 +241,12 @@ async function onSubmit() {
       type="info"
       :messages="`Institutional email required: ${allowedDomains.map((d) => '@' + d).join(', ')}`"
     />
-    <AlertBanner v-if="serverErrors.length" type="error" :messages="serverErrors" />
+
+    <AlertBanner
+      v-if="serverErrors.length"
+      type="error"
+      :messages="serverErrors"
+    />
 
     <form novalidate @submit.prevent="onSubmit">
       <div class="form-grid-2">
@@ -218,6 +259,7 @@ async function onSubmit() {
           required
           @blur="validateField('first_name')"
         />
+
         <FormField
           v-model="form.last_name"
           name="last_name"
@@ -240,45 +282,94 @@ async function onSubmit() {
         @blur="validateField('email')"
       />
 
+      <!-- Student ID gets its own row -->
+      <FormField
+        v-model="form.institutional_id"
+        name="institutional_id"
+        label="Student ID"
+        placeholder="2026-01234"
+        hint="Unique university ID number"
+        :error="errors.institutional_id"
+        required
+        @blur="validateField('institutional_id')"
+      />
+
+      <!-- College and Program appear side by side -->
       <div class="form-grid-2">
-        <FormField
-          v-model="form.institutional_id"
-          name="institutional_id"
-          label="Student ID"
-          placeholder="2026-01234"
-          hint="Unique university ID number"
-          :error="errors.institutional_id"
-          required
-          @blur="validateField('institutional_id')"
-        />
         <div class="form-group">
-          <label for="department" class="form-label">College / Department<span class="req" aria-hidden="true">*</span></label>
-          <select id="department" v-model="form.department" name="department" class="form-input" required @change="onCollegeChange">
+          <label for="department" class="form-label">
+            College / Department<span class="req" aria-hidden="true">*</span>
+          </label>
+
+          <select
+            id="department"
+            v-model="form.department"
+            name="department"
+            class="form-input"
+            required
+            @change="onCollegeChange"
+          >
             <option value="" disabled>Select your college</option>
-            <option v-for="college in collegeOptions" :key="college.code" :value="college.code">
+
+            <option
+              v-for="college in collegeOptions"
+              :key="college.code"
+              :value="college.code"
+            >
               {{ college.name }} ({{ college.code }})
             </option>
           </select>
         </div>
-      <div class="form-group">
-        <label for="program_or_title" class="form-label">Program<span class="req" aria-hidden="true">*</span></label>
-        <select id="program_or_title" v-model="form.program_or_title" name="program_or_title" class="form-input" required :disabled="!availablePrograms.length">
-          <option value="" disabled>Select your program</option>
-          <option v-for="program in availablePrograms" :key="program" :value="program">
-            {{ program }}
-          </option>
-        </select>
-      </div>
+
+        <div class="form-group">
+          <label for="program_or_title" class="form-label">
+            Program<span class="req" aria-hidden="true">*</span>
+          </label>
+
+          <select
+            id="program_or_title"
+            v-model="form.program_or_title"
+            name="program_or_title"
+            class="form-input"
+            required
+            :disabled="!availablePrograms.length"
+          >
+            <option value="" disabled>Select your program</option>
+
+            <option
+              v-for="program in availablePrograms"
+              :key="program"
+              :value="program"
+            >
+              {{ program }}
+            </option>
+          </select>
+        </div>
       </div>
 
       <div class="proof-box mb-4">
-        <label for="proof-upload" class="form-label">School ID or Certificate of Registration (Optional, Recommended)</label>
+        <label for="proof-upload" class="form-label">
+          School ID or Certificate of Registration (Optional, Recommended)
+        </label>
+
         <p class="text-xs text-muted mb-2">
-          Upload a scan or photo of your School ID or COR (PDF, PNG, JPG, WEBP Â· max 10 MB) to speed up verification.
+          Upload a scan or photo of your School ID or COR
+          (PDF, PNG, JPG, WEBP · max 10 MB) to speed up verification.
         </p>
+
         <div class="flex items-center gap-2 flex-wrap">
-          <label class="btn btn-outline btn-sm" :style="{ cursor: uploadingProof ? 'wait' : 'pointer' }">
-            {{ uploadingProof ? 'Uploading...' : proofFileMeta ? 'Replace Proof File' : '+ Upload ID / COR' }}
+          <label
+            class="btn btn-outline btn-sm"
+            :style="{ cursor: uploadingProof ? 'wait' : 'pointer' }"
+          >
+            {{
+              uploadingProof
+                ? 'Uploading...'
+                : proofFileMeta
+                  ? 'Replace Proof File'
+                  : '+ Upload ID / COR'
+            }}
+
             <input
               id="proof-upload"
               type="file"
@@ -288,7 +379,11 @@ async function onSubmit() {
               @change="onProofSelected"
             />
           </label>
-          <span v-if="proofFileMeta" class="badge badge-success">{{ proofFileMeta.file_name }}</span>
+
+          <span v-if="proofFileMeta" class="badge badge-success">
+            {{ proofFileMeta.file_name }}
+          </span>
+
           <button
             v-if="proofFileMeta"
             type="button"
@@ -298,7 +393,10 @@ async function onSubmit() {
             Remove
           </button>
         </div>
-        <span v-if="proofError" role="alert" class="form-error">{{ proofError }}</span>
+
+        <span v-if="proofError" role="alert" class="form-error">
+          {{ proofError }}
+        </span>
       </div>
 
       <FormField
@@ -322,31 +420,42 @@ async function onSubmit() {
         @blur="validateField('confirm_password')"
       />
 
-      <button type="submit" class="btn btn-primary w-full" :disabled="auth.loading || uploadingProof" :aria-busy="auth.loading">
+      <button
+        type="submit"
+        class="btn btn-primary w-full"
+        :disabled="auth.loading || uploadingProof"
+        :aria-busy="auth.loading"
+      >
         {{ auth.loading ? 'Creating account...' : 'Create Student Account' }}
       </button>
     </form>
 
     <p class="text-sm text-muted text-center mt-4">
-      Already have an account? <NuxtLink to="/login" class="fw-600">Sign in</NuxtLink>
+      Already have an account?
+      <NuxtLink to="/login" class="fw-600">Sign in</NuxtLink>
     </p>
   </div>
 </template>
 
 <style scoped>
-.w-full { width: 100%; }
-.text-center { text-align: center; }
+.w-full {
+  width: 100%;
+}
+
+.text-center {
+  text-align: center;
+}
+
 .proof-box {
   padding: 0.85rem;
   background: var(--bg-subtle);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
 }
+
 .btn-xs {
   padding: 0.2rem 0.5rem;
   font-size: 0.74rem;
   min-height: 28px;
 }
 </style>
-
-
