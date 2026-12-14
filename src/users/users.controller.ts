@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   ForbiddenException,
@@ -18,6 +18,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
+import { VerifyUserDto } from './dto/verify-user.dto';
 
 @ApiTags('Users and Profiles')
 @ApiBearerAuth()
@@ -51,7 +52,7 @@ export class UsersController {
   @Roles('ADMIN')
   verifyStudent(
     @Param('userId', ParseIntPipe) userId: number,
-    @Body() dto: any,
+    @Body() dto: VerifyUserDto,
     @CurrentUser() actor: any,
   ) {
     return this.service.verifyStudent(userId, dto, actor);
@@ -94,3 +95,5 @@ export class ProfilesController {
     return this.service.updateProfile(id, dto);
   }
 }
+
+
