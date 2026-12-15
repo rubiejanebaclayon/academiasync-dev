@@ -44,8 +44,7 @@ export const MIME_MAP: Record<string, string> = {
   '.7z': 'application/x-7z-compressed',
 };
 
-export const ALLOWED_EXTENSIONS = new Set(Object.keys(MIME_MAP));
-
+export const ALLOWED_EXTENSIONS = new Set(['.pdf']);
 export const submissionMulterOptions: MulterOptions = {
   storage: diskStorage({
     destination: (_req, _file, cb) => {
@@ -69,7 +68,7 @@ export const submissionMulterOptions: MulterOptions = {
     if (!ext || !ALLOWED_EXTENSIONS.has(ext)) {
       return cb(
         new BadRequestException(
-          `File type "${ext || 'unknown'}" is not allowed. Allowed types: PDF, Office docs, images, SQL/JSON/code, and ZIP/RAR/7z archives.`,
+          `File type "${ext || 'unknown'}" is not allowed. Only PDF files are accepted for assignment submissions.`,
         ),
         false,
       );
